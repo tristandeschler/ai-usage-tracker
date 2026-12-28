@@ -26,12 +26,14 @@ final class Updater {
     private(set) var available: AppRelease?
     private(set) var lastChecked: Date?
 
-    /// Called when a check finds a release, so the app can notify or auto-install.
-    var onFound: ((AppRelease) -> Void)?
+    /// Called when a check finds a release, so the app can notify or auto-install. The flag says
+    /// whether it's the first time this release was found.
+    var onFound: ((AppRelease, Bool) -> Void)?
 
     let currentVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
     private let repository = Bundle.main.object(forInfoDictionaryKey: "TTUpdateRepository") as? String
     private var schedule: Task<Void, Never>?
+    private var pendingInstall: Task<Void, Never>?
 
     /// Updates need a signed build to compare the download against.
     var isSupported: Bool { repository != nil && Self.teamIdentifier() != nil }
@@ -50,6 +52,7 @@ final class Updater {
     func stopChecking() {
         schedule?.cancel()
         schedule = nil
+        cancelPendingInstall()
     }
 
     func check() async {
@@ -66,7 +69,7 @@ final class Updater {
                 let isNew = available?.version != release.version
                 available = release
                 state = .idle
-                if isNew { onFound?(release) }
+                onFound?(release, isNew)
             } else {
                 available = nil
                 state = .upToDate
@@ -76,8 +79,30 @@ final class Updater {
         }
     }
 
+    /// Installing restarts the app, so an automatic update waits until the menu and windows are closed.
+    func installWhenIdle() {
+        guard pendingInstall == nil else { return }
+        pendingInstall = Task { [weak self] in
+            while !Task.isCancelled, Self.isInUse { try? await Task.sleep(for: .seconds(30)) }
+            guard !Task.isCancelled else { return }
+            await self?.install()
+            self?.pendingInstall = nil
+        }
+    }
+
+    func cancelPendingInstall() {
+        // Once the download has started, let it finish.
+        guard state != .downloading, state != .installing else { return }
+        pendingInstall?.cancel()
+        pendingInstall = nil
+    }
+
+    private static var isInUse: Bool {
+        NSApp.keyWindow != nil || NSApp.windows.contains { $0.isVisible && $0.styleMask.contains(.titled) }
+    }
+
     func install() async {
-        guard let release = available else { return }
+        guard let release = available, state != .downloading, state != .installing else { return }
         state = .downloading
         do {
             let work = FileManager.default.temporaryDirectory.appendingPathComponent("TokenTrackerUpdate-\(UUID().uuidString)")

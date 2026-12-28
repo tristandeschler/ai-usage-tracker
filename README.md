@@ -8,6 +8,10 @@ A menu bar app for your Mac that shows how much of your Claude and ChatGPT plan 
 
 The first time you open it, it asks you to sign in to the accounts you want to track. Claude Code uses your Claude plan's limits and Codex uses your ChatGPT plan's, so signing in to the website covers those too. The app doesn't touch Claude Code's or Codex's own logins.
 
+## Install
+
+Download **[Token Tracker](https://github.com/tristandeschler/ai-usage-tracker/releases/latest/download/TokenTracker.zip)** (always the newest version, needs macOS 26). Open the zip, then open the app. It offers to move itself to Applications, and keeps itself up to date from then on.
+
 ## What it tracks
 
 | Account | How it gets in | Where it asks |
@@ -19,7 +23,7 @@ The first time you open it, it asks you to sign in to the accounts you want to t
 
 For each subscription you get the 5-hour and weekly limits, any per-model weekly limits, your plan, and when each one resets. API accounts show your organization's spend and tokens for today and the last 7 days (UTC days, as the providers report them), broken down by API key. Anthropic reports spend per key (it can lag by a few hours); OpenAI only reports tokens per key. Regular API keys can't read usage, so these need an admin key. The menu bar shows the account you're using right now, colored green, amber or red. You can switch it to show whichever account is closest to its limit.
 
-Token Tracker checks GitHub for a new release once a day and shows an **Update** button in the menu (or installs it for you, if you turn that on in Settings). Before installing, it checks the download is signed with the same Developer ID and notarized by Apple, and refuses anything else.
+Token Tracker checks GitHub for a new release once a day and installs it when you're not using the app. If you turn that off in Settings, it shows an **Update** button in the menu instead. Before installing, it checks the download is signed with the same Developer ID and notarized by Apple, and refuses anything else.
 
 There are also small, medium and large widgets for the desktop and Notification Center. They show the account you're using and how close each one is to its limit, and get their numbers from the app (never your logins).
 
@@ -44,8 +48,8 @@ First, copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` and put i
 make test        # run the tests
 make run         # build and open it from the build folder
 make install     # build a release copy into /Applications and open it
-make release     # Developer ID-signed, notarized zip in build/release
-PUBLISH=1 make release   # …and publish it as a GitHub release
+make release     # Developer ID-signed, notarized zip in dist/
+make publish     # publish that zip as a GitHub release
 ```
 
 Releases are built and published from a Mac. See [RELEASING.md](RELEASING.md).

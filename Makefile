@@ -1,10 +1,10 @@
 DERIVED := build
 APP := $(DERIVED)/Build/Products/Debug/Token Tracker.app
 
-.PHONY: project test build run install release clean
+.PHONY: project test build run install release publish clean
 
 project:
-	xcodegen generate
+	Scripts/project.sh
 
 test:
 	cd Packages/UsageKit && swift test
@@ -28,9 +28,13 @@ install: project
 	sleep 1
 	open "/Applications/Token Tracker.app"
 
-# Developer ID-signed, notarized zip in build/release (needs a paid team signed in to Xcode).
+# Developer ID-signed, notarized zip in dist/ (needs a paid team signed in to Xcode). Uploads nothing.
 release:
 	Scripts/release.sh
+
+# Publishes the zip in dist/ as a GitHub release.
+publish:
+	Scripts/publish.sh
 
 clean:
 	rm -rf $(DERIVED) TokenTracker.xcodeproj

@@ -18,6 +18,14 @@ jobs:
       - name: Build the app (unsigned)
         run: |
           brew install xcodegen
-          xcodegen generate
+          make project
           xcodebuild -project TokenTracker.xcodeproj -scheme TokenTrackerMac -configuration Debug \
-            CODE_SIGNING_ALLOWED=NO build -quiet
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build -quiet
+          xcodebuild -project TokenTracker.xcodeproj -scheme TokenTrackerMac -configuration Release \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build -quiet
+      - name: Check the app has the version in VERSION
+        run: |
+          plist="build/Build/Products/Release/Token Tracker.app/Contents/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$plist")" = "$(cat VERSION)"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$plist"
+          test -n "$(Scripts/release-notes.sh)"

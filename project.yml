@@ -10,8 +10,9 @@ settings:
   base:
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.2.0"
-    CURRENT_PROJECT_VERSION: "2"
+    # From the VERSION file, through Scripts/project.sh.
+    MARKETING_VERSION: "${TT_VERSION}"
+    CURRENT_PROJECT_VERSION: "${TT_BUILD}"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 packages:
