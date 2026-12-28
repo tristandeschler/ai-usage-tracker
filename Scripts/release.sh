@@ -10,7 +10,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 VERSION="$(tr -d '[:space:]' < VERSION)"
-BUILD=build/release
+# Built outside the repo: in a folder iCloud syncs (Desktop, Documents), Finder attributes get added
+# to the app and its signature no longer passes a strict check.
+BUILD="${TMPDIR:-/tmp}/tokentracker-release"
 ARCHIVE="$BUILD/TokenTracker.xcarchive"
 ZIP="dist/TokenTracker-$VERSION.zip"
 
@@ -25,6 +27,12 @@ COMMIT="$(git rev-parse HEAD)"
 [ -n "$(Scripts/release-notes.sh)" ] || fail "CHANGELOG.md has no \"## $VERSION\" section."
 [ ! -e "$ZIP" ] || fail "$ZIP already exists. Bump VERSION, or delete it to cut $VERSION again."
 [ -f Config/Local.xcconfig ] || fail "Config/Local.xcconfig is missing (copy Local.xcconfig.example)."
+
+# Find Xcode even when xcode-select points at the Command Line Tools.
+if [ -z "${DEVELOPER_DIR:-}" ] && [[ "$(xcode-select -p 2>/dev/null)" != *.app/* ]]; then
+    export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+fi
+xcodebuild -version >/dev/null || fail "Xcode isn't available."
 
 Scripts/project.sh --quiet
 rm -rf "$BUILD"
@@ -52,6 +60,7 @@ done
 step "Checking the app"
 APP="$BUILD/notarized/Token Tracker.app"
 xcrun stapler validate "$APP"
+codesign --verify --deep --strict "$APP"
 spctl --assess --type execute --verbose "$APP"
 plist_value() { /usr/libexec/PlistBuddy -c "Print :$1" "$APP/Contents/Info.plist"; }
 # Installed copies compare this number, and refuse an update with another bundle ID.
