@@ -17,7 +17,7 @@ struct AppSettings: Codable, Equatable {
     var notifyOnReset = true
     var menuBarMode = MenuBarMode.activeAccount
     var checkForUpdates = true
-    var installUpdatesAutomatically = false
+    var installUpdatesAutomatically = true
 
     init() {}
 
@@ -50,6 +50,7 @@ final class AppModel {
             persist(settings, key: Keys.settings)
             if settings.refreshMinutes != oldValue.refreshMinutes { startPolling() }
             if settings.checkForUpdates != oldValue.checkForUpdates { configureUpdates() }
+            if !settings.installUpdatesAutomatically { updater.cancelPendingInstall() }
         }
     }
 
@@ -105,11 +106,11 @@ final class AppModel {
     }
 
     private func configureUpdates() {
-        updater.onFound = { [weak self] release in
+        updater.onFound = { [weak self] release, isNew in
             guard let self else { return }
             if settings.installUpdatesAutomatically {
-                Task { await self.updater.install() }
-            } else {
+                updater.installWhenIdle()
+            } else if isNew {
                 notifier.postUpdate(version: release.version)
             }
         }
